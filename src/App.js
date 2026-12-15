@@ -1,197 +1,268 @@
+import React, { useEffect, useState } from 'react';
+import { parseContent, inlineMd } from './content';
 import './App.css';
-import 'bootstrap/dist/css/bootstrap.min.css';
-import { Card, Container, Nav, Navbar } from "react-bootstrap";
-import { IoLocationSharp } from "react-icons/io5";
-import { SiGmail } from "react-icons/si";
-import { FaExternalLinkAlt } from 'react-icons/fa';
-import logo from "./logo512.png"
-import { BsLinkedin } from 'react-icons/bs';
-import { AiFillGithub } from 'react-icons/ai';
 
-const NavBar = () => {
-    return (
-        <Navbar fixed="top" expand="lg" className="bg-white">
-            <Container fluid>
-                <Navbar.Toggle aria-controls="navbarScroll" />
-                <Navbar.Collapse id="navbarScroll">
-                    <Nav
-                        className="m-auto gap-lg-5 my-2 my-lg-1"
-                        style={{ maxHeight: '100px' }}
-                        navbarScroll
-                    >
-                        <Nav.Link href="#about" className="navLink">01. About</Nav.Link>
-                        <Nav.Link href="#industry" className="navLink">02. Industry</Nav.Link>
-                        <Nav.Link href="#academia" className="navLink">03. Academia</Nav.Link>
-                        <Nav.Link href="#skills" className="navLink">04. Skills</Nav.Link>
-                        <Nav.Link href="#contact" className="navLink">05. Contact</Nav.Link>
-                    </Nav>
-                </Navbar.Collapse>
-            </Container>
-        </Navbar>
-    )
+const asset = (path) => {
+  if (!path) return '';
+  if (/^(https?:|mailto:|#|\/)/.test(path)) return path;
+  return `${process.env.PUBLIC_URL}/${path}`;
+};
+
+const isExternal = (url) => /^https?:/.test(url);
+
+function Html({ as: Tag = 'span', text, className }) {
+  return <Tag className={className} dangerouslySetInnerHTML={{ __html: inlineMd(text) }} />;
 }
 
-const About = () => {
-    return (
-        <div id="about" className='min-vh-100 d-flex flex-column justify-content-center align-items-center text-center'>
-            <h1>Hey, I'm Mehzabin</h1>
-            <h2 className="text-muted">Software Engineer @ <a href="https://therapbd.com/" target='_blank' rel='noreferrer' className='text-muted'>Therap</a></h2>
-            <p className="fs-4">
-                My goal is to always craft secure, robust and reliable applications
-            </p>
-            <div className="row fs-6">
-                <div className="col d-flex gap-1 align-items-center justify-content-center">
-                    <IoLocationSharp />
-                    <p className="m-0">Dhaka, Bangladesh</p>
-                </div>
-                <div className="col d-flex gap-1 align-items-center justify-content-center">
-                    <SiGmail />
-                    <a href='mailTo:mehzabin.aothoi1@gmail.com' className="m-0 text-black">mehzabin.aothoi1@gmail.com</a>
-                </div>
+function Arrow() {
+  return <span aria-hidden="true" className="arrow">↗</span>;
+}
+
+function LinkOut({ link, className }) {
+  if (!link.url) return null;
+  const external = isExternal(link.url);
+  return (
+    <a className={className} href={asset(link.url)} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+      {link.label}{external && <Arrow />}
+    </a>
+  );
+}
+
+function Nav({ settings, sections }) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const goTop = (e) => {
+    e.preventDefault();
+    setOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.history.replaceState(null, '', window.location.pathname);
+  };
+  return (
+    <header className={`nav ${scrolled ? 'nav--scrolled' : ''}`}>
+      <div className="container nav__inner">
+        <a href="#top" className="nav__brand" onClick={goTop}>
+          <span className="nav__name">{settings.name}</span>
+          {settings.nav_subtitle && <span className="nav__subtitle">{settings.nav_subtitle}</span>}
+        </a>
+        <button className="nav__toggle" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span /><span /><span />
+        </button>
+        <nav className={`nav__links ${open ? 'is-open' : ''}`}>
+          {sections.map((s) => (
+            <a key={s.id} href={`#${s.id}`} onClick={() => setOpen(false)}>{s.nav || s.heading}</a>
+          ))}
+          {settings.nav_button && (() => {
+            const b = splitBtn(settings.nav_button);
+            return <a className="btn btn--primary btn--small" href={asset(b.url)} onClick={() => setOpen(false)}>{b.label}</a>;
+          })()}
+          {settings.cv && (
+            <a className="btn btn--primary btn--small" href={asset(settings.cv)} target="_blank" rel="noopener noreferrer">Download CV</a>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function Hero({ settings, intro }) {
+  const primary = settings.primary_button ? splitBtn(settings.primary_button) : null;
+  const secondary = settings.secondary_button ? splitBtn(settings.secondary_button) : null;
+  const links = Array.isArray(settings.links) ? settings.links.filter((l) => l.url) : [];
+  return (
+    <section className="hero container" id="top">
+      <div className="hero__text">
+        {settings.eyebrow && <p className="eyebrow">{settings.eyebrow}</p>}
+        <h1 className="hero__name">{settings.name}</h1>
+        {settings.headline && <p className="hero__headline">{settings.headline}</p>}
+        {settings.location && <p className="hero__location">{settings.location}</p>}
+        {intro && <Html as="p" className="hero__intro" text={intro} />}
+        <div className="hero__actions">
+          {(primary || secondary || settings.cv) && (
+            <div className="hero__buttons">
+              {primary && <a className="btn btn--primary" href={asset(primary.url)}>{primary.label}</a>}
+              {settings.cv && <a className="btn btn--ghost" href={asset(settings.cv)} target="_blank" rel="noopener noreferrer">Download CV</a>}
+              {secondary && <a className="btn btn--ghost" href={asset(secondary.url)}>{secondary.label}</a>}
             </div>
-        </div>
-    )
-}
-
-const Industry = () => {
-    return (
-        <div id="industry" className='min-vh-100 d-flex flex-column justify-content-center align-items-center text-center'>
-            <h2>Industry Experience</h2>
-            <Card className="p-4 w-75 m-4 row">
-                <div>
-                    <h4>Software Engineer</h4>
-                    <p className="fs-5"><a href="https://therapbd.com/" target='_blank' rel='noreferrer' className='text-black'>Therap (BD) Ltd.</a> | Oct 2023 - Present</p>
-                    <p className="fs-6 text-muted">Spring Boot · JPA · Hibernate · Oracle Database · Microservices · RabbitMQ · React · Thymeleaf</p>
-                </div>
-            </Card>
-
-            <Card className="p-4 w-75 m-4 row">
-                <div>
-                    <h4>Software Engineer Intern</h4>
-                    <p className="fs-5"><a href="https://squarehealth.com.bd/" target='_blank' rel='noreferrer' className='text-black'>Square Health Ltd.</a> | Feb 2023 - May 2023</p>
-                    <p className="fs-6 text-muted">Typescript · Angular · PrimeNG · Bootstrap · Git · Team work</p>
-                </div>
-            </Card>
-
-            <Card className="p-4 w-75 m-4 row">
-                <div>
-                    <h4>Software Engineer Intern</h4>
-                    <p className="fs-5"><a href="https://penguin.com.bd/" target='_blank' rel='noreferrer' className='text-black'>Penguin.com.bd</a> | Mar 2021 - Jun 2021</p>
-                    <p className="fs-6 text-muted">React · React Native · SpringBoot · Git · Web Development · Teamwork</p>
-                </div>
-            </Card>
-        </div>
-    )
-}
-
-const Academia = () => {
-    return (
-        <div id="academia" className='min-vh-100 d-flex flex-column justify-content-center align-items-center text-center'>
-            <h2>Academic Experience</h2>
-            <Card className="p-4 w-75 m-4 row">
-                <div>
-                    <h4>Conference Publication</h4>
-                    <p className="fs-5">Supervised Hybrid Model for Rumor Classification:
-                        A Comparative Study of Machine and Deep Learning Approaches</p>
-                    <p className="fs-6"><b>Mehzabin Sadat Aothoi</b>*, Samin Ahsan*, Najeefa Nikhat Choudhury, Annajiat Alim Rasel</p>
-                    <a href="https://link.springer.com/chapter/10.1007/978-3-031-39831-5_25" target="_blank" rel='noreferrer'
-                        className="fs-6 text-muted">https://doi.org/10.1007/978-3-031-39831-5 25</a>
-                </div>
-            </Card>
-            <Card className="p-4 w-75 m-4 row">
-                <div>
-                    <h4>Teaching Assistant</h4>
-                    <p className="fs-5"><a href="https://www.bracu.ac.bd/" target='_blank' rel='noreferrer' className='text-black'>BRAC University</a> | Feb 2022 - Dec 2022</p>
-                    <p className="fs-6 text-muted">Mathematics · Python · Teaching · Communication · Management</p>
-                </div>
-            </Card>
-            <Card className="p-4 w-75 m-4 row">
-                <div>
-                    <h4>B.Sc. in Computer Science & Engineering</h4>
-                    <p className="fs-5"><a href="https://www.bracu.ac.bd/" target='_blank' rel='noreferrer' className='text-black'>BRAC University</a> | Jan 2019 - Jan 2023</p>
-                    <p className="fs-6 text-muted">Highest Distinction · VC's List · Dean's List · 3.82/4.00</p>
-                </div>
-            </Card>
-        </div>
-    )
-}
-
-const Skills = () => {
-    return (
-        <div id="skills" className='min-vh-100 d-flex flex-column justify-content-center align-items-center text-center'>
-            <h2>Technical Skills</h2>
-            <div className="w-50 gap-3 mb-4 mt-5 d-flex flex-wrap justify-content-center">
-                <Card className="p-2">Spring</Card>
-                <Card className="p-2">Spring Boot</Card>
-                <Card className="p-2">Hibernate</Card>
-                <Card className="p-2">RabbitMQ</Card>
-                <Card className="p-2">WebSocket</Card>
-                <Card className="p-2">React</Card>
-                <Card className="p-2">OracleDB</Card>
-                <Card className="p-2">SSE</Card>
-                <Card className="p-2">Microservices</Card>
-                <Card className="p-2">Event-Driven</Card>
-                <Card className="p-2">Java</Card>
-                <Card className="p-2">JavaScript</Card>
-                <Card className="p-2">Python</Card>
-                <Card className="p-2">MySQL</Card>
-                <Card className="p-2">PostgreSQL</Card>
-                <Card className="p-2">Angular</Card>
-                <Card className="p-2">Express</Card>
-                <Card className="p-2">Thymeleaf</Card>
-                <Card className="p-2">Bootstrap</Card>
-                <Card className="p-2">HTML</Card>
-                <Card className="p-2">CSS</Card>
+          )}
+          {links.length > 0 && (
+            <div className="hero__links">
+              {links.map((l) => <LinkOut key={l.label} link={l} />)}
             </div>
+          )}
         </div>
-    )
+      </div>
+      {settings.photo && (
+        <div className="hero__photo">
+          <img
+            src={asset(settings.photo)}
+            srcSet={settings.photo_hd_small
+              ? `${asset(settings.photo_hd_small)} 1400w, ${asset(settings.photo)} 2630w`
+              : undefined}
+            sizes="(max-width: 860px) 90vw, 420px"
+            alt={settings.photo_alt || settings.name}
+            fetchpriority="high"
+          />
+        </div>
+      )}
+    </section>
+  );
 }
 
-const Contact = () => {
-    return (
-        <div class="d-flex flex-column min-vh-100"> <div id="contact" className="flex-grow-1 d-flex flex-column justify-content-center align-items-center text-center">
-            <h2>Let's Connect!</h2>
-            <Card className="p-4 w-75 m-4 d-flex justify-content-between">
-                <i className='fs-4'>I am open to project collaboration and research opportunities on software engineering</i>
-                <div className="d-flex gap-3 mt-3 align-items-center justify-content-center">
-                    <a href="mailTo:mehzabin.aothoi1@gmail.com">
-                        <SiGmail style={{ fontSize: '1.5em' }} />
-                    </a>
-                    <a href="https://www.linkedin.com/in/mehzabin/" target="_blank" rel="noreferrer"
-                    ><BsLinkedin style={{ fontSize: '1.4em' }} />
-                    </a>
-                    <a href="https://github.com/aothoi" target="_blank" rel="noreferrer">
-                        <AiFillGithub style={{ fontSize: '1.7em' }} />
-                    </a>
-                </div>
-            </Card>
-        </div>
-
-            <footer class="mt-auto my-5 text-muted text-center">
-                <div>
-                    <p className="text-muted">Made With</p>
-                    <img src={logo} alt="logo" style={{ width: '5em' }} />
-                    <p className="text-muted">
-                        <a href="https://github.com/aothoi/portfolio" target="_blank" rel="noreferrer">Source Code</a> <FaExternalLinkAlt style={{ fontSize: '0.8em' }} /> - Mehzabin Sadat Aothoi
-                    </p>
-                </div>
-            </footer>
-
-        </div>
-    )
+function splitBtn(value) {
+  const i = value.indexOf('|');
+  return i === -1 ? { label: value, url: '#' } : { label: value.slice(0, i).trim(), url: value.slice(i + 1).trim() };
 }
 
-const App = () => {
-    return (
-        <div className="App">
-            <NavBar />
-            <About />
-            <Industry />
-            <Academia />
-            <Skills />
-            <Contact />
-        </div>
-    );
+// repeat: same year as the entry above (year shown once per run of equal years)
+// joinNext: the entry below has the same year, so the divider skips the year column
+function Entry({ e, repeat, joinNext }) {
+  return (
+    <article className={`entry${joinNext ? ' entry--join' : ''}`}>
+      <div className={`entry__year${repeat ? ' entry__year--repeat' : ''}`}>{e.year}</div>
+      <div className="entry__main">
+        <Html as="h3" className="entry__title" text={e.title} />
+        {e.subtitle && <Html as="p" className="entry__subtitle" text={e.subtitle} />}
+        {e.meta && <Html as="p" className="entry__meta" text={e.meta} />}
+        {e.paragraphs.map((p, i) => <Html key={i} as="p" className="entry__para" text={p} />)}
+        {e.bullets.length > 0 && (
+          <ul className="entry__bullets">
+            {e.bullets.map((b, i) => <Html key={i} as="li" text={b} />)}
+          </ul>
+        )}
+        {e.tags.length > 0 && (
+          <div className="tags">{e.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
+        )}
+      </div>
+      <div className="entry__side">
+        {e.type && <span className="entry__type">{e.type}</span>}
+        {e.links.map((l) => <LinkOut key={l.label + l.url} link={l} className="entry__link" />)}
+      </div>
+    </article>
+  );
 }
 
-export default App;
+function Section({ s }) {
+  return (
+    <section className="section" id={s.id}>
+      <div className="container">
+        {s.label && <p className="eyebrow">{s.label}</p>}
+        <h2 className="section__title">{s.title || s.heading}</h2>
+        {s.intro && <Html as="p" className="section__intro" text={s.intro} />}
+        {s.groups.map((g, gi) => (
+          <div className="group" key={gi}>
+            {g.title && <h3 className="group__title">{g.title}</h3>}
+            <div className="entries">
+              {g.entries.map((e, i) => {
+                const same = (other) => Boolean(e.year && other && other.year === e.year);
+                return <Entry key={i} e={e} repeat={same(g.entries[i - 1])} joinNext={same(g.entries[i + 1])} />;
+              })}
+            </div>
+          </div>
+        ))}
+        {s.note && <p className="section__note">{s.note}</p>}
+      </div>
+    </section>
+  );
+}
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    });
+  };
+  return (
+    <button type="button" className="copy-btn" onClick={copy} aria-label={`Copy ${text}`}>
+      {copied ? 'Copied' : 'Copy'}
+    </button>
+  );
+}
+
+function Contact({ settings }) {
+  const emails = Array.isArray(settings.emails) ? settings.emails.filter((e) => e.url) : [];
+  if (settings.email && !emails.length) emails.push({ label: 'Email', url: settings.email });
+  const links = Array.isArray(settings.links) ? settings.links.filter((l) => l.url) : [];
+  if (!emails.length && !links.length) return null;
+  return (
+    <section className="contact" id="contact">
+      <div className="container contact__inner">
+        <div>
+          <p className="eyebrow">Contact</p>
+          <h2 className="section__title contact__title">{settings.contact_title || 'Get in Touch'}</h2>
+          {settings.contact_text && <Html as="p" className="contact__text" text={settings.contact_text} />}
+        </div>
+        <div>
+          {emails.length > 0 && (
+            <ul className="contact__emails">
+              {emails.map((e) => (
+                <li key={e.url}>
+                  <span className="contact__label">{e.label}</span>
+                  <a className="contact__email" href={`mailto:${e.url}`}>{e.url}</a>
+                  <CopyButton text={e.url} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {links.length > 0 && (
+            <div className="hero__links contact__links">
+              {links.map((l) => <LinkOut key={l.label} link={l} />)}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function App() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetch(`${process.env.PUBLIC_URL}/content.md`, { cache: 'no-cache' })
+      .then((r) => { if (!r.ok) throw new Error(`content.md: HTTP ${r.status}`); return r.text(); })
+      .then((md) => setData(parseContent(md)))
+      .catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (!data) return;
+    const { settings } = data;
+    const root = document.documentElement;
+    if (settings.accent) root.style.setProperty('--accent', settings.accent);
+    if (settings.background) root.style.setProperty('--bg', settings.background);
+    if (settings.name) document.title = `${settings.name}${settings.nav_subtitle ? ' · ' + settings.nav_subtitle : ''}`;
+    if (window.location.hash) {
+      const el = document.getElementById(window.location.hash.slice(1));
+      if (el) setTimeout(() => el.scrollIntoView(), 0);
+    }
+  }, [data]);
+
+  if (error) return <div className="container loading">Could not load content ({error}).</div>;
+  if (!data) return <div className="container loading" aria-busy="true" />;
+
+  const { settings, intro, sections } = data;
+  return (
+    <>
+      <Nav settings={settings} sections={sections} />
+      <main>
+        <Hero settings={settings} intro={intro} />
+        {sections.map((s) => <Section key={s.id} s={s} />)}
+      </main>
+      <Contact settings={settings} />
+      <footer className="footer">
+        <div className="container footer__inner">
+          <span>© {new Date().getFullYear()} {settings.name}</span>
+        </div>
+      </footer>
+    </>
+  );
+}

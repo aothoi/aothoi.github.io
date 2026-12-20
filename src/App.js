@@ -155,7 +155,7 @@ function Section({ s }) {
         <h2 className="section__title">{s.title || s.heading}</h2>
         {s.intro && <Html as="p" className="section__intro" text={s.intro} />}
         {s.groups.map((g, gi) => (
-          <div className="group" key={gi}>
+          <div className={`group${gi < s.groups.length - 1 ? ' group--followed' : ''}`} key={gi}>
             {g.title && <h3 className="group__title">{g.title}</h3>}
             <div className="entries">
               {g.entries.map((e, i) => {

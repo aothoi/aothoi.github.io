@@ -80,7 +80,7 @@ img { max-width: 100%; display: block; }
 }
 .hero__name {
   font-family: var(--serif); font-weight: 400;
-  font-size: clamp(44px, 6.4vw, 78px); line-height: 1.02; letter-spacing: -0.015em;
+  font-size: clamp(44px, 6.4vw, 58px); line-height: 1.02; letter-spacing: -0.015em;
   margin: 0 0 18px; color: var(--accent);
 }
 .hero__headline {
@@ -95,7 +95,7 @@ img { max-width: 100%; display: block; }
 .hero__links a { font-size: 15px; font-weight: 500; }
 .arrow { display: inline-block; margin-left: 4px; font-size: .85em; }
 .hero__photo img {
-  width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%;
+  width: 100%; aspect-ratio: 4 / 4.5; object-fit: cover; object-position: 50% 30%;
   border-radius: 18px; box-shadow: 0 24px 60px rgba(27, 42, 65, .14);
   background: #e9e6df;
 }
@@ -129,6 +129,8 @@ img { max-width: 100%; display: block; }
 /* No row line right above the full-width line where the next section starts
    (kept when a note such as "† Equal contribution" follows the list). */
 .section .group:last-child .entry:last-child::after { display: none; }
+/* No row line right above a sub-group heading (e.g. "Beyond Work"); the heading has its own line below it. */
+.group--followed .entry:last-child::after { display: none; }
 .entry__year { font-size: 14px; font-weight: 500; color: var(--muted); padding-top: 4px; }
 .entry__title {
   font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.3;

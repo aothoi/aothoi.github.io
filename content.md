@@ -117,6 +117,7 @@ year: 2022
 subtitle: BRAC University, Department of Mathematics and Natural Sciences
 meta: Feb 2022 – Dec 2022 · three semesters
 type: Teaching
+link: University | https://www.bracu.ac.bd/
 - Supported about 100 students per semester; held one-to-one consultations and evaluated theory and lab work.
 tags: Python, Teaching, Grading
 
